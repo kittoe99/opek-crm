@@ -14,6 +14,7 @@ import { DriversPage } from './pages/DriversPage';
 import { DriverDetailPage } from './pages/DriverDetailPage';
 import { RecordsPage } from './pages/RecordsPage';
 import { PaymentsPage } from './pages/PaymentsPage';
+import { EarningsPage } from './pages/EarningsPage';
 
 function AppLayout() {
   return (
@@ -42,6 +43,7 @@ export default function App() {
               <Route path="customers/:email" element={<CustomerDetailPage />} />
               <Route path="records/:type" element={<RecordsPage />} />
               <Route path="payments" element={<PaymentsPage />} />
+              <Route path="earnings" element={<EarningsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

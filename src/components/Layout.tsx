@@ -8,6 +8,7 @@ const MAIN_NAV = [
   { to: '/drivers', label: 'Drivers' },
   { to: '/customers', label: 'Customers' },
   { to: '/payments', label: 'Payments' },
+  { to: '/earnings', label: 'Driver earnings' },
 ];
 
 const RECORDS_NAV = [

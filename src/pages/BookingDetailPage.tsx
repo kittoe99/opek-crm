@@ -5,7 +5,7 @@ import { BookingDetailsPanel } from '../components/detail/BookingDetailsPanel';
 import { CustomerInfoPanel } from '../components/detail/CustomerInfoPanel';
 import { LocationInfoPanel } from '../components/detail/LocationInfoPanel';
 import { StatusBadge } from '../components/StatusBadge';
-import { BOOKING_STATUSES, formatCents, formatDate } from '../lib/constants';
+import { ACTIVE_ASSIGNMENT_STATUSES, BOOKING_STATUSES, formatCents, formatDate } from '../lib/constants';
 import { api } from '../lib/api';
 import { useFetch } from '../lib/useFetch';
 
@@ -100,7 +100,15 @@ export function BookingDetailPage() {
     }
   };
 
-  const cancelAssignment = async (assignmentId: string) => {
+  const cancelAssignment = async ({ id: assignmentId, status: assignmentStatus }: AssignmentRow) => {
+    if (
+      assignmentStatus === 'in_progress' &&
+      !window.confirm(
+        'The driver has already started this job. If you cancel, they cannot complete it or earn from it. Cancel anyway?'
+      )
+    ) {
+      return;
+    }
     setBusy(`cancel-${assignmentId}`);
     setMessage('');
     try {
@@ -136,7 +144,7 @@ export function BookingDetailPage() {
   const location = (booking.location_info as Record<string, unknown>) || {};
   const bookingDetails = (booking.booking_details as Record<string, unknown>) || {};
   const bookingState = String(location.state || '').toUpperCase();
-  const activeAssignment = data.assignments.find((a) => a.status === 'offered' || a.status === 'accepted');
+  const activeAssignment = data.assignments.find((a) => ACTIVE_ASSIGNMENT_STATUSES.includes(a.status));
   const eligibleDrivers = drivers.filter(
     (d) => !bookingState || d.states.includes(bookingState)
   );
@@ -210,16 +218,14 @@ export function BookingDetailPage() {
             {activeAssignment.note && (
               <p className="mt-1 text-xs text-gray-600">{activeAssignment.note}</p>
             )}
-            {(activeAssignment.status === 'offered' || activeAssignment.status === 'accepted') && (
-              <button
-                type="button"
-                onClick={() => cancelAssignment(activeAssignment.id)}
-                disabled={busy === `cancel-${activeAssignment.id}`}
-                className="mt-2 rounded border border-red-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
-              >
-                Cancel assignment
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => cancelAssignment(activeAssignment)}
+              disabled={busy === `cancel-${activeAssignment.id}`}
+              className="mt-2 rounded border border-red-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              Cancel assignment
+            </button>
           </div>
         ) : (
           <div className="space-y-3">

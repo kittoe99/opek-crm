@@ -1,4 +1,7 @@
-export const ASSIGNMENT_STATUSES = ['offered', 'accepted', 'declined', 'cancelled', 'completed'] as const;
+export const ASSIGNMENT_STATUSES = ['offered', 'accepted', 'in_progress', 'declined', 'cancelled', 'completed'] as const;
+
+/** Assignments that block a new one for the same booking and can still be cancelled. */
+export const ACTIVE_ASSIGNMENT_STATUSES: readonly string[] = ['offered', 'accepted', 'in_progress'];
 
 export const DRIVER_STATUSES = ['pending', 'approved', 'suspended'] as const;
 

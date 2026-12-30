@@ -25,6 +25,14 @@ function getServiceRoleKey(): string | undefined {
   return process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || undefined;
 }
 
+/** Acts as the signed-in admin, so database functions can check who is calling. */
+export function getUserClient(accessToken: string): SupabaseClient {
+  return createClient(getSupabaseUrl(), getAnonKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+}
+
 /** Prefer service_role when configured; otherwise use the admin user's JWT (requires CRM RLS policies). */
 export function getDbClient(accessToken: string): SupabaseClient {
   const serviceRoleKey = getServiceRoleKey();
@@ -37,10 +45,7 @@ export function getDbClient(accessToken: string): SupabaseClient {
     return serviceRoleClient;
   }
 
-  return createClient(getSupabaseUrl(), getAnonKey(), {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
-  });
+  return getUserClient(accessToken);
 }
 
 /** @deprecated Use getDbClient(accessToken) */
