@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { withAdminAuth, parseBody } from './_lib/handler.js';
-import { getDbClient } from './_lib/supabaseAdmin.js';
+import { getDbClient, getUserClient } from './_lib/supabaseAdmin.js';
+import { getE2Booking, getE2Flags, getE2Link } from './_lib/e2.js';
 
 const BOOKING_STATUSES = [
   'pending',
@@ -30,7 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return;
         }
 
-        const [{ data: payments }, { data: history }, { data: assignments }] = await Promise.all([
+        const [{ data: payments }, { data: history }, { data: assignments }, e2] = await Promise.all([
           admin.from('payments').select('*').eq('booking_id', id).order('created_at', { ascending: false }),
           admin.from('order_status_history').select('*').eq('booking_id', id).order('created_at', { ascending: true }),
           admin
@@ -38,6 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             .select('*, drivers(id, full_name, email, phone, status)')
             .eq('booking_id', id)
             .order('assigned_at', { ascending: false }),
+          getE2Booking(admin, id),
         ]);
 
         res.status(200).json({
@@ -45,6 +47,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           payments: payments ?? [],
           history: history ?? [],
           assignments: assignments ?? [],
+          e2,
         });
         return;
       }
@@ -76,14 +79,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return;
       }
 
-      const items = (data ?? []).map(flattenBooking);
-      res.status(200).json({ items, total: count ?? 0, limit, offset });
+      const rows = (data ?? []).map(flattenBooking);
+      const [flags, e2_link] = await Promise.all([
+        getE2Flags(admin, rows.map((r) => String(r.id))),
+        getE2Link(admin),
+      ]);
+      const items = rows.map((r) => ({ ...r, e2: flags.get(String(r.id)) ?? null }));
+      res.status(200).json({ items, total: count ?? 0, limit, offset, e2_link });
       return;
     }
 
     if (req.method === 'PATCH' && id) {
-      const body = parseBody<{ status?: string; note?: string }>(req);
+      const body = parseBody<{ status?: string; note?: string; price?: number }>(req);
       const { status, note } = body;
+
+      if (body.price !== undefined) {
+        // Always the admin's own login: the database records who confirmed it.
+        const { error } = await getUserClient(user.accessToken).rpc('confirm_booking_price', {
+          p_booking_id: id,
+          p_price: body.price,
+        });
+        if (error) {
+          res.status(error.code === '42501' ? 403 : 400).json({ error: error.message });
+          return;
+        }
+        res.status(200).json({ ok: true });
+        return;
+      }
 
       if (!status || !BOOKING_STATUSES.includes(status)) {
         res.status(400).json({ error: 'Invalid status' });

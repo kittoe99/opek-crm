@@ -53,4 +53,4 @@ export const KNOWN_RECORD_SECTIONS = [
   'estimate_info',
 ] as const;
 
-export const KNOWN_RECORD_META = ['id', 'status', 'created_at', 'updated_at', 'order_number'] as const;
+export const KNOWN_RECORD_META = ['id', 'source_id', 'status', 'created_at', 'updated_at', 'order_number'] as const;

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FetchError } from '../components/FetchError';
 import { BookingDetailsPanel } from '../components/detail/BookingDetailsPanel';
 import { CustomerInfoPanel } from '../components/detail/CustomerInfoPanel';
+import { E2BookingPanel, type E2Booking } from '../components/detail/E2BookingPanel';
 import { LocationInfoPanel } from '../components/detail/LocationInfoPanel';
 import { StatusBadge } from '../components/StatusBadge';
 import { ACTIVE_ASSIGNMENT_STATUSES, BOOKING_STATUSES, formatCents, formatDate } from '../lib/constants';
@@ -33,6 +34,7 @@ interface BookingDetail {
   payments: Array<Record<string, unknown>>;
   history: Array<{ id: string; status: string; note: string | null; created_at: string }>;
   assignments: AssignmentRow[];
+  e2?: E2Booking | null;
 }
 
 export function BookingDetailPage() {
@@ -165,6 +167,15 @@ export function BookingDetailPage() {
     !selectedDriver.states.includes(bookingState);
   const selectedNoLogin = !!selectedDriver && !selectedDriver.has_login;
 
+  // The database refuses these offers too; this says why before anyone tries.
+  const offerBlocked = !data.e2
+    ? ''
+    : booking.status === 'cancelled'
+      ? 'This booking is cancelled.'
+      : !data.e2.price_confirmed_at
+        ? 'Confirm the price above before offering this job.'
+        : '';
+
   return (
     <div>
       <FetchError message={error} onDismiss={() => setError('')} />
@@ -186,6 +197,18 @@ export function BookingDetailPage() {
         >
           {message}
         </p>
+      )}
+
+      {data.e2 && (
+        <E2BookingPanel
+          key={`${id}-${data.e2.price_confirmed_at}`}
+          bookingId={id}
+          e2={data.e2}
+          price={bookingDetails.price}
+          hasDriver={!!activeAssignment}
+          locked={!!activeAssignment || data.assignments.some((a) => a.status === 'completed')}
+          onSaved={reload}
+        />
       )}
 
       <div className="mb-6 rounded border border-gray-200 bg-white p-4">
@@ -280,10 +303,11 @@ export function BookingDetailPage() {
               />
               Enforce state geofence
             </label>
+            {offerBlocked && <p className="text-sm text-amber-700">{offerBlocked}</p>}
             <button
               type="button"
               onClick={assignJob}
-              disabled={!selectedDriverId || busy === 'assign'}
+              disabled={!selectedDriverId || !!offerBlocked || busy === 'assign'}
               className="rounded bg-gray-900 px-3 py-1.5 text-sm text-white hover:bg-gray-800 disabled:opacity-50"
             >
               Offer job to driver
