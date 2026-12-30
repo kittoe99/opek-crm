@@ -1,8 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { withAdminAuth } from './_lib/handler.js';
 import { getDbClient } from './_lib/supabaseAdmin.js';
+import { handleEarnings } from './_lib/earnings.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.query.resource === 'earnings') return handleEarnings(req, res);
+
   await withAdminAuth(req, res, async (req, res, user) => {
     if (req.method !== 'GET') {
       res.status(405).json({ error: 'Method not allowed' });

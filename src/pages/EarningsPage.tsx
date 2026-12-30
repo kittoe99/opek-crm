@@ -38,7 +38,7 @@ export function EarningsPage() {
   const [message, setMessage] = useState('');
 
   const { data, error, loading, setError, reload } = useFetch(
-    () => api.get<{ items: EarningRow[] }>('/api/earnings').then((d) => d.items ?? []),
+    () => api.get<{ items: EarningRow[] }>('/api/payments?resource=earnings').then((d) => d.items ?? []),
     []
   );
 
@@ -51,7 +51,7 @@ export function EarningsPage() {
     setMessage('');
     let failure = '';
     try {
-      await api.patch(`/api/earnings?id=${row.id}`, { action: 'approve' });
+      await api.patch(`/api/payments?resource=earnings&id=${row.id}`, { action: 'approve' });
       setMessage(`Approved ${formatCents(row.amount_cents)} for ${row.driver_name}.`);
     } catch (e) {
       failure = e instanceof Error ? e.message : 'Approval failed';

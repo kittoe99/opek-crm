@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { withAdminAuth, parseBody } from './_lib/handler.js';
-import { getUserClient } from './_lib/supabaseAdmin.js';
+import { withAdminAuth, parseBody } from './handler.js';
+import { getUserClient } from './supabaseAdmin.js';
 
 interface DbError {
   code?: string;
@@ -18,7 +18,8 @@ function sendDbError(res: VercelResponse, error: DbError) {
   res.status(notAdmin ? 403 : 500).json({ error: error.message });
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+/** Served by api/payments.ts: Vercel's Hobby plan allows only 12 functions, and all are used. */
+export async function handleEarnings(req: VercelRequest, res: VercelResponse) {
   await withAdminAuth(req, res, async (req, res, user) => {
     // Always the admin's own login: the database checks who is asking.
     const db = getUserClient(user.accessToken);
