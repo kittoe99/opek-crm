@@ -42,38 +42,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const { data, error } = await admin.rpc('crm_customer_summary', { p_search: search || null });
 
-    if (error || !data?.length) {
-      const items = await listCustomersFromTable(admin, search);
-      res.status(200).json({ items });
+    if (error) {
+      res.status(500).json({ error: error.message });
       return;
     }
 
-    res.status(200).json({ items: data });
+    res.status(200).json({ items: data ?? [] });
   });
-}
-
-async function listCustomersFromTable(
-  admin: ReturnType<typeof getDbClient>,
-  search: string
-) {
-  let query = admin
-    .from('customers')
-    .select('id, email, name, phone, booking_count, last_booking_at')
-    .order('last_booking_at', { ascending: false });
-
-  if (search) {
-    query = query.or(`email.ilike.%${search}%,name.ilike.%${search}%,phone.ilike.%${search}%`);
-  }
-
-  const { data: customers } = await query;
-  return (customers ?? []).map((c) => ({
-    id: c.id,
-    email: c.email,
-    name: c.name,
-    phone: c.phone,
-    bookings: c.booking_count ?? 0,
-    contacts: 0,
-    prebookings: 0,
-    latest_at: c.last_booking_at,
-  }));
 }
