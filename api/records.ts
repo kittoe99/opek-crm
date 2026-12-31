@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { withAdminAuth, parseBody } from './_lib/handler.js';
 import { getDbClient } from './_lib/supabaseAdmin.js';
+import { handleSupport } from './_lib/support.js';
 
 const RECORD_TYPES: Record<string, { table: string; hasStatus: boolean }> = {
   contacts: { table: 'contacts', hasStatus: false },
@@ -11,6 +12,8 @@ const RECORD_TYPES: Record<string, { table: string; hasStatus: boolean }> = {
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.query.type === 'support') return handleSupport(req, res);
+
   await withAdminAuth(req, res, async (req, res, user) => {
     const admin = getDbClient(user.accessToken);
     const type = typeof req.query.type === 'string' ? req.query.type : '';

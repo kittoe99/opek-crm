@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { useSupportUnread } from '../lib/useSupport';
 
 const MAIN_NAV = [
   { to: '/', label: 'Dashboard' },
@@ -9,6 +10,7 @@ const MAIN_NAV = [
   { to: '/customers', label: 'Customers' },
   { to: '/payments', label: 'Payments' },
   { to: '/earnings', label: 'Driver earnings' },
+  { to: '/support', label: 'Driver support' },
 ];
 
 const RECORDS_NAV = [
@@ -22,7 +24,7 @@ function isActive(pathname: string, to: string) {
   return to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 }
 
-function NavLink({ to, label }: { to: string; label: string }) {
+function NavLink({ to, label, count = 0 }: { to: string; label: string; count?: number }) {
   const { pathname } = useLocation();
   const active = isActive(pathname, to);
 
@@ -34,12 +36,16 @@ function NavLink({ to, label }: { to: string; label: string }) {
       }`}
     >
       {label}
+      {count > 0 && (
+        <span className="ml-2 rounded-full bg-blue-600 px-1.5 text-xs font-medium text-white">{count} new</span>
+      )}
     </Link>
   );
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { user, signOut } = useAuth();
+  const supportUnread = useSupportUnread();
 
   return (
     <div className="flex min-h-screen">
@@ -52,7 +58,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           <nav className="flex-1 space-y-4 overflow-y-auto">
             <div className="space-y-0.5">
-              {MAIN_NAV.map((item) => <NavLink key={item.to} {...item} />)}
+              {MAIN_NAV.map((item) => (
+                <NavLink key={item.to} {...item} count={item.to === '/support' ? supportUnread : 0} />
+              ))}
             </div>
             <div>
               <p className="mb-1.5 px-2.5 text-xs font-medium uppercase tracking-wide text-gray-400">Records</p>
